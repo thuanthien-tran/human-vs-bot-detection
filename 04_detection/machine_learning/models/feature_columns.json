@@ -1,1 +1,0 @@
-["requests_per_second", "avg_time_interval", "time_interval_variance", "user_agent_entropy", "unique_urls_ratio", "failed_requests_ratio", "session_duration", "click_depth", "status_200_ratio", "status_404_ratio", "status_403_ratio", "referer_presence", "post_ratio", "url_pattern_regularity", "avg_response_time", "session_entropy", "burst_score"]

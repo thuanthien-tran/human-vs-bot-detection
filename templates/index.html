@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Traffic Analyzer — Human vs Bot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui'],
+          },
+          colors: {
+            navy: { 850: '#0f172a', 900: '#0b1220' },
+            accent: { DEFAULT: '#3b82f6', dark: '#1d4ed8' }
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    .glass-panel {
+      background:
+        linear-gradient(180deg, rgba(15, 23, 42, 0.86), rgba(15, 23, 42, 0.72));
+      backdrop-filter: blur(18px);
+    }
+    .grid-noise::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: radial-gradient(circle at center, black 30%, transparent 85%);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="min-h-full bg-slate-950 text-slate-100 antialiased">
+  <div class="relative overflow-hidden grid-noise">
+    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-900/40 via-slate-950 to-slate-950"></div>
+    <div class="pointer-events-none absolute left-1/2 top-0 h-[32rem] w-[32rem] -translate-x-1/2 rounded-full bg-cyan-500/10 blur-3xl"></div>
+    <div class="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <header class="mb-8 rounded-3xl border border-slate-800/80 glass-panel px-6 py-7 shadow-2xl shadow-black/30 sm:px-8">
+        <div class="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <div class="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-cyan-300">
+              Defender Dashboard
+            </div>
+            <h1 class="mt-4 max-w-3xl text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+              Phân tích Traffic Human và Bot trên giao diện trực quan
+            </h1>
+            <p class="mt-3 max-w-3xl text-sm leading-7 text-slate-300 sm:text-base">
+              Upload tệp CSV theo đúng cấu trúc huấn luyện, lựa chọn mô hình và nhận kết quả phân loại kèm biểu đồ, bảng nghi vấn và giải thích dựa trên nhóm Human tham chiếu.
+            </p>
+            <div class="mt-5 flex flex-wrap gap-3 text-xs text-slate-300">
+              <span class="rounded-full border border-slate-700 bg-slate-900/80 px-3 py-1.5">FastAPI Inference</span>
+              <span class="rounded-full border border-slate-700 bg-slate-900/80 px-3 py-1.5">Random Forest / XGBoost</span>
+              <span class="rounded-full border border-slate-700 bg-slate-900/80 px-3 py-1.5">Chart.js Visualization</span>
+            </div>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-3 lg:w-[30rem]">
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+              <p class="text-xs uppercase tracking-wide text-slate-500">Input</p>
+              <p class="mt-2 text-lg font-semibold text-white">CSV Upload</p>
+              <p class="mt-1 text-xs leading-5 text-slate-400">Phân tích dữ liệu theo batch, phù hợp quy trình nghiên cứu và demo.</p>
+            </div>
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+              <p class="text-xs uppercase tracking-wide text-slate-500">Models</p>
+              <p class="mt-2 text-lg font-semibold text-white">2 Classifiers</p>
+              <p class="mt-1 text-xs leading-5 text-slate-400">So sánh nhanh giữa Random Forest và XGBoost trên cùng pipeline.</p>
+            </div>
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+              <p class="text-xs uppercase tracking-wide text-slate-500">Output</p>
+              <p class="mt-2 text-lg font-semibold text-white">Explainable View</p>
+              <p class="mt-1 text-xs leading-5 text-slate-400">Biểu đồ, bảng nghi vấn và modal chi tiết cho từng dòng dữ liệu.</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <section class="mb-10 grid gap-6 lg:grid-cols-[1.3fr_0.9fr]">
+        <div class="rounded-3xl border border-slate-800/80 glass-panel p-6 shadow-xl shadow-black/30 sm:p-7">
+          <div class="flex flex-col gap-5">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.22em] text-blue-300">Input Panel</p>
+              <h2 class="mt-2 text-2xl font-bold text-white">Khởi chạy một phiên phân tích mới</h2>
+              <p class="mt-2 text-sm leading-6 text-slate-400">
+                Tải lên tệp CSV đã chuẩn hóa theo schema huấn luyện. Hệ thống sẽ chạy suy luận, tổng hợp kết quả và hiển thị những dòng cần ưu tiên kiểm tra.
+              </p>
+            </div>
+
+            <div class="grid gap-5 md:grid-cols-2">
+              <div>
+                <label class="block text-sm font-medium text-slate-300" for="fileInput">Chọn file dữ liệu</label>
+                <div class="mt-2 rounded-2xl border border-dashed border-slate-700 bg-slate-950/70 p-4">
+                  <input id="fileInput" type="file" accept=".csv"
+                    class="block w-full cursor-pointer rounded-lg border border-slate-700 bg-slate-950 text-sm text-slate-300 file:mr-4 file:rounded-xl file:border-0 file:bg-cyan-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-cyan-500" />
+                  <p id="fileMeta" class="mt-3 text-xs text-slate-500">Chưa chọn tệp nào. Định dạng được hỗ trợ: <code class="text-slate-300">.csv</code></p>
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-300" for="modelSelect">Mô hình suy luận</label>
+                <select id="modelSelect"
+                  class="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-sm text-slate-200 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500">
+                  <option value="xgb">XGBoost (khuyến nghị)</option>
+                  <option value="rf">Random Forest</option>
+                </select>
+                <p class="mt-2 text-xs leading-5 text-slate-500">Hai mô hình dùng chung pipeline tiền xử lý, phù hợp cho việc so sánh kết quả trên cùng dữ liệu đầu vào.</p>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <button id="btnAnalyze" type="button"
+                class="inline-flex items-center justify-center rounded-2xl bg-cyan-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-cyan-950/40 transition hover:bg-cyan-500 disabled:cursor-not-allowed disabled:opacity-50">
+                Phân tích ngay
+              </button>
+              <p class="text-xs leading-5 text-slate-500">Khuyến nghị dùng XGBoost làm cấu hình mặc định khi cần ưu tiên bắt đúng Bot.</p>
+            </div>
+
+            <p id="statusMsg" class="rounded-2xl border border-transparent bg-slate-900/60 px-4 py-3 text-sm text-slate-400">Sẵn sàng phân tích dữ liệu.</p>
+          </div>
+        </div>
+
+        <aside class="rounded-3xl border border-slate-800/80 glass-panel p-6 shadow-xl shadow-black/30 sm:p-7">
+          <p class="text-xs font-semibold uppercase tracking-[0.22em] text-violet-300">System Notes</p>
+          <h2 class="mt-2 text-xl font-bold text-white">Tóm tắt cách đọc dashboard</h2>
+          <div class="mt-5 space-y-4">
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+              <p class="text-sm font-semibold text-white">1. Mức dự đoán</p>
+              <p class="mt-1 text-sm leading-6 text-slate-400">Mỗi dòng dữ liệu được gán xác suất thuộc lớp Bot, từ đó suy ra nhãn dự đoán và mức độ nguy hiểm.</p>
+            </div>
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+              <p class="text-sm font-semibold text-white">2. Ngưỡng diễn giải</p>
+              <p class="mt-1 text-sm leading-6 text-slate-400">Khi xác suất Bot vượt ngưỡng nghi ngờ, hệ thống kích hoạt phần giải thích dựa trên nền Human tham chiếu.</p>
+            </div>
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+              <p class="text-sm font-semibold text-white">3. Điều tra nhanh</p>
+              <p class="mt-1 text-sm leading-6 text-slate-400">Bảng nghi vấn giúp ưu tiên xem các dòng rủi ro cao; nhấn vào từng dòng để mở modal phân tích chi tiết.</p>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <div id="resultsSection" class="hidden space-y-10">
+        <section class="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+          <div class="rounded-3xl border border-slate-800/80 glass-panel p-6 sm:p-7">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <h2 class="text-xl font-bold text-white">Tổng quan dự đoán</h2>
+                <p class="mt-1 text-sm text-slate-400">Tỷ lệ Human/Bot sau khi phân loại với ngưỡng mặc định 0.5.</p>
+              </div>
+              <span class="rounded-full border border-slate-700 bg-slate-900/80 px-3 py-1 text-xs font-medium text-slate-300">Prediction Summary</span>
+            </div>
+            <div id="summaryStats" class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"></div>
+            <div class="mt-6 flex flex-wrap items-center justify-center gap-8 xl:justify-between">
+              <div class="h-64 w-64 shrink-0 rounded-3xl border border-slate-800 bg-slate-950/60 p-4">
+                <canvas id="pieChart"></canvas>
+              </div>
+              <div class="max-w-sm rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
+                <p class="text-sm font-semibold text-white">Điểm đọc nhanh</p>
+                <ul class="mt-3 space-y-2 text-sm leading-6 text-slate-400">
+                  <li>Tỷ lệ Bot cao cho thấy tập dữ liệu cần kiểm tra sâu hơn ở bảng nghi vấn.</li>
+                  <li>Model hiển thị trong khối thống kê cho biết cấu hình suy luận đang được sử dụng.</li>
+                  <li>Các dòng rủi ro cao có thể được mở rộng để xem chênh lệch so với nền Human.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="rounded-3xl border border-slate-800/80 glass-panel p-6 sm:p-7">
+            <h2 class="text-xl font-bold text-white">Hướng dẫn đọc kết quả</h2>
+            <div class="mt-5 space-y-4">
+              <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+                <p class="text-sm font-semibold text-white">Bot Probability</p>
+                <p class="mt-1 text-sm leading-6 text-slate-400">Xác suất thuộc lớp Bot trong khoảng từ 0 đến 1, dùng để sắp xếp và ưu tiên kiểm tra.</p>
+              </div>
+              <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+                <p class="text-sm font-semibold text-white">Mức độ nguy hiểm</p>
+                <p class="mt-1 text-sm leading-6 text-slate-400">Badge màu phản ánh các khoảng xác suất để người dùng nhanh chóng nhận diện mức rủi ro.</p>
+              </div>
+              <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+                <p class="text-sm font-semibold text-white">Modal điều tra</p>
+                <p class="mt-1 text-sm leading-6 text-slate-400">Khi mở chi tiết, hệ thống hiển thị biểu đồ chênh lệch đặc trưng và diễn giải ngắn bằng tiếng Việt.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="rounded-3xl border border-slate-800/80 glass-panel p-6 sm:p-7">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 class="text-xl font-bold text-white">Bảng nghi vấn</h2>
+              <p class="mt-1 text-sm text-slate-400">Các dòng có xác suất Bot cao. Chọn từng dòng để mở bảng điều tra chi tiết.</p>
+            </div>
+            <div class="rounded-2xl border border-slate-800 bg-slate-950/70 px-4 py-3 text-xs text-slate-400">
+              Ưu tiên xem các dòng có xác suất Bot cao và mức độ nguy hiểm từ <span class="font-semibold text-slate-200">Trung bình</span> trở lên.
+            </div>
+          </div>
+          <div class="mt-5 overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950/60">
+            <table class="min-w-full divide-y divide-slate-800 text-left text-sm">
+              <thead class="bg-slate-950/95 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th class="px-4 py-3">#</th>
+                  <th class="px-4 py-3">Bot probability</th>
+                  <th class="px-4 py-3">Dự đoán</th>
+                  <th class="px-4 py-3">Mức độ nguy hiểm</th>
+                </tr>
+              </thead>
+              <tbody id="suspiciousBody" class="divide-y divide-slate-800 text-slate-200"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm" aria-modal="true">
+    <div class="max-h-[90vh] w-full max-w-5xl overflow-hidden rounded-3xl border border-slate-700 bg-slate-900 shadow-2xl shadow-black/40">
+      <div class="flex items-center justify-between border-b border-slate-800 px-6 py-5">
+        <div>
+          <p class="text-xs uppercase tracking-[0.22em] text-cyan-300">Investigation View</p>
+          <h3 id="modalTitle" class="mt-1 text-xl font-bold text-white">Chi tiết User</h3>
+        </div>
+        <button type="button" id="modalClose" class="rounded-xl p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white">&times;</button>
+      </div>
+      <div class="max-h-[calc(90vh-8rem)] overflow-y-auto px-6 py-5">
+        <div class="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+          <div>
+            <p id="modalExplanation" class="mb-6 whitespace-pre-line rounded-2xl border border-cyan-900/40 bg-cyan-950/30 p-5 text-sm leading-relaxed text-cyan-100"></p>
+            <div class="h-80 rounded-3xl border border-slate-800 bg-slate-950/60 p-4">
+              <canvas id="barChart"></canvas>
+            </div>
+          </div>
+          <div>
+            <h4 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-300">Toàn bộ thông số</h4>
+            <div id="modalFeatures" class="grid max-h-[30rem] grid-cols-1 gap-2 overflow-y-auto rounded-2xl border border-slate-800 bg-slate-950/60 p-4 text-xs font-mono text-slate-300 sm:grid-cols-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/main.js"></script>
+</body>
+</html>

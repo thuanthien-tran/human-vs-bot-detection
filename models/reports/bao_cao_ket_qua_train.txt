@@ -1,0 +1,14 @@
+BAO CAO KET QUA TRAIN — Human vs Bot
+
+Random Forest: Accuracy=0.9677, Precision=0.9824, Recall=0.9523, F1=0.9671
+XGBoost      : Accuracy=0.9719, Precision=0.9809, Recall=0.9625, F1=0.9716
+
+Confusion matrix RF:
+[[578  10]
+ [ 28 559]]
+
+Confusion matrix XGB:
+[[577  11]
+ [ 22 565]]
+
+Cac file hinh (.png) nam cung thu muc voi file nay.
